@@ -1,6 +1,11 @@
 use std::{fs, path::PathBuf, time::{SystemTime, UNIX_EPOCH}};
 
 use vaultcut_tauri::{
+    commands::{
+        folders::{folder_pick, folder_validate_access},
+        github::{github_connect_device_flow, github_create_private_repo},
+        health_checks::setup_run_health_checks,
+    },
     persistence::settings_store::{SettingsStore, SettingsStoreError},
     state::setup_state::{GitHubRepoSettings, SetupState},
 };
@@ -71,5 +76,33 @@ fn setup_state_tests_partial_file_is_rejected_without_overwriting_last_good_stat
     assert!(matches!(err, SettingsStoreError::CorruptState { .. }));
 
     let _ = fs::remove_file(path);
+}
+
+#[test]
+fn onboarding_command_contracts_success_envelopes_are_serializable() {
+    let github = github_connect_device_flow().expect("github connect should produce success envelope");
+    let github_json = serde_json::to_value(&github).expect("github envelope should serialize");
+    assert_eq!(github_json["data"]["account_name"], "pending");
+
+    let folder = folder_pick().expect("folder pick should produce success envelope");
+    let folder_json = serde_json::to_value(&folder).expect("folder envelope should serialize");
+    assert!(folder_json["data"]["path"].is_string());
+
+    let checks = setup_run_health_checks(vec!["C:/Workshop".to_string()], true)
+        .expect("health checks should produce success envelope");
+    let checks_json = serde_json::to_value(&checks).expect("checks envelope should serialize");
+    assert_eq!(checks_json["data"].as_array().map(Vec::len), Some(3));
+}
+
+#[test]
+fn onboarding_command_contracts_error_envelopes_include_retryable_metadata() {
+    let github_err = github_create_private_repo("".to_string()).expect_err("empty repo name should fail");
+    let github_err_json = serde_json::to_value(&github_err).expect("github error should serialize");
+    assert!(github_err_json["retryable"].is_boolean());
+
+    let folder_err = folder_validate_access(Vec::new()).expect_err("empty folder list should fail");
+    let folder_err_json = serde_json::to_value(&folder_err).expect("folder error should serialize");
+    assert_eq!(folder_err_json["retryable"], true);
+    assert!(folder_err_json["message"].is_string());
 }
 

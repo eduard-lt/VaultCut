@@ -29,7 +29,7 @@ pub fn folder_pick() -> CommandResult<FolderSelectionResult> {
 #[cfg_attr(feature = "desktop", tauri::command)]
 pub fn folder_validate_access(paths: Vec<String>) -> CommandResult<FolderValidationResult> {
     if paths.is_empty() {
-        return Err(UserSafeError::non_retryable(
+        return Err(UserSafeError::retryable(
             "No folders selected",
             "Add at least one folder to continue setup.",
             "Click Add folder and choose the folder you want to protect.",
