@@ -79,10 +79,10 @@ describe("GitHubConnectStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect GitHub" }));
 
     expect(await screen.findByText(apiError.message)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(retryGitHubConnectionMock).toHaveBeenCalledTimes(1));
-
     const helpLink = screen.getByRole("link", { name: "Help" });
     expect(helpLink).toHaveAttribute("href", apiError.helpLink);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(retryGitHubConnectionMock).toHaveBeenCalledTimes(1));
   });
 });
