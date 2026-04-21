@@ -30,7 +30,10 @@ fn default_settings_path() -> PathBuf {
 fn main() {
     use vaultcut_tauri::commands::{
         folders::{folder_pick, folder_validate_access},
-        github::{github_connect_device_flow, github_create_private_repo},
+        github::{
+            github_connect_device_flow, github_create_private_repo, github_poll_device_flow,
+            github_start_device_flow, github_test_push, github_validate_repo_access,
+        },
         health_checks::setup_run_health_checks,
     };
 
@@ -47,7 +50,11 @@ fn main() {
         .manage(startup_state)
         .invoke_handler(tauri::generate_handler![
             github_connect_device_flow,
+            github_start_device_flow,
+            github_poll_device_flow,
+            github_validate_repo_access,
             github_create_private_repo,
+            github_test_push,
             folder_pick,
             folder_validate_access,
             setup_run_health_checks
